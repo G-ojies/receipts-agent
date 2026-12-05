@@ -1,8 +1,18 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "functions": {
-    "api/run.js": { "maxDuration": 120 },
-    "api/watch.js": { "maxDuration": 300 }
+    "api/run.js": {
+      "maxDuration": 300
+    },
+    "api/watch.js": {
+      "maxDuration": 300
+    }
   },
-  "crons": [{ "path": "/api/watch", "schedule": "0 7 * * *" }]
+  "crons": [
+    {
+      "path": "/api/watch",
+      "schedule": "0 7 * * *"
+    }
+  ],
+  "cleanUrls": true
 }

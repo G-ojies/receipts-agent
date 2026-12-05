@@ -5,7 +5,7 @@
   "type": "module",
   "description": "Token due-diligence agent whose every figure links to the API call behind it.",
   "engines": {
-    "node": "20.x"
+    "node": "26.x"
   },
   "scripts": {
     "dev": "node --no-network-family-autoselection --env-file=.env scripts/dev-server.js",
