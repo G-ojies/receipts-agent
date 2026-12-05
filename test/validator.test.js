@@ -1,0 +1,109 @@
+// Tests for the grounding validator. Fixtures are real CoinGecko onchain responses
+// for JUP saved on 2026-12-05 (tests only; the product never reads fixtures).
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { Recorder } from '../lib/receipts.js';
+import { validateMemo, validateText } from '../lib/validator.js';
+
+const fx = (n) => JSON.parse(readFileSync(new URL(`./fixtures/${n}`, import.meta.url)));
+const A = 'data.attributes';
+
+function receipts() {
+  const rec = new Recorder();
+  rec.add({ tool: 'onchain_token', source: 't', request: {}, status: 'ok', response: fx('jup-token.json'), fields: [
+    [`${A}.price_usd`, 'price'], [`${A}.fdv_usd`, 'fdv'], [`${A}.market_cap_usd`, 'mcap'],
+    [`${A}.total_reserve_in_usd`, 'liquidity'], [`${A}.volume_usd.h24`, 'vol 24h'],
+  ] }); // R1
+  rec.add({ tool: 'onchain_token_info', source: 't', request: {}, status: 'ok', response: fx('jup-info.json'), fields: [
+    [`${A}.holders.count`, 'holders'], [`${A}.holders.distribution_percentage.top_10`, 'top 10 %'],
+    [`${A}.gt_score`, 'gt score'], [`${A}.mint_authority`, 'mint authority'],
+  ] }); // R2
+  rec.add({ tool: 'top_pools', source: 't', request: {}, status: 'ok', response: fx('jup-pools.json'), fields: [
+    ['data[0].attributes.reserve_in_usd', 'pool 1 liquidity'], ['data[0].attributes.pool_created_at', 'pool 1 created'],
+    ['data[0].attributes.price_change_percentage.h24', 'pool 1 change 24h'],
+  ] }); // R3
+  rec.add({ tool: 'compute', source: 'derived', request: {}, status: 'ok', response: { ratio: 0.4838 }, fields: [['ratio', 'mcap to fdv']] }); // R4
+  rec.add({ tool: 'top_holders', source: 'coingecko', request: {}, status: 'unavailable', response: null }); // R5
+  return rec.receipts;
+}
+
+const byIdOf = (rs) => (id) => rs.find((r) => r.id === id);
+
+test('verified figures: rounding, units, commas, percent, dates', () => {
+  const rs = receipts();
+  const out = validateMemo({
+    verdict: 'caution',
+    headline: 'JUP trades at $0.183 [R1] with a $609M market cap [R1].',
+    findings: [
+      'Total DEX liquidity is $3.09M [R1] against $11.2M of 24h volume [R1].',
+      'There are 825,095 holders [R2]; the top 10 hold 64.7% [R2] of supply.',
+      'The main pool dates from 2024-03-19 [R3] and moved -17.16% in 24h [R3].',
+      'Market cap is 48% of FDV [R4].',
+      'FDV is about $1.26 billion [R1].',
+    ],
+  }, rs);
+  assert.equal(out.stats.removed, 0, JSON.stringify(out.stats.removed_list));
+  assert.equal(out.stats.verified, 10);
+  const fig = out.memo.findings[0].segments.find((s) => s.t === 'fig');
+  assert.equal(fig.receipt, 'R1');
+  assert.equal(fig.path, 'data.attributes.total_reserve_in_usd');
+});
+
+test('an invented number is removed', () => {
+  const rs = receipts();
+  const out = validateMemo({ verdict: 'caution', headline: 'x', findings: ['Holders grew 312% this week [R2].'] }, rs);
+  assert.equal(out.stats.removed, 1);
+  assert.equal(out.memo.findings[0].flagged, true);
+  assert.match(out.memo.findings[0].text, /unsupported figure removed/);
+  assert.doesNotMatch(out.memo.findings[0].text, /312/);
+  assert.match(out.stats.removed_list[0].reason, /not found in R2/);
+});
+
+test('a slightly wrong number is removed (tolerance is only rounding)', () => {
+  const rs = receipts();
+  // Real liquidity is $3,091,691; $3.2M is outside rounding of the stated precision.
+  const { figures } = validateText('Liquidity is $3.2M [R1].', byIdOf(rs));
+  assert.equal(figures[0].status, 'removed');
+  const ok = validateText('Liquidity is $3.1M [R1].', byIdOf(rs));
+  assert.equal(ok.figures[0].status, 'verified');
+});
+
+test('a real number cited to the wrong receipt is removed', () => {
+  const rs = receipts();
+  const { figures } = validateText('Liquidity is $3.09M [R2].', byIdOf(rs));
+  assert.equal(figures[0].status, 'removed');
+});
+
+test('uncited figures and citations of unknown receipts are removed', () => {
+  const rs = receipts();
+  const a = validateText('Liquidity is $3.09M.', byIdOf(rs));
+  assert.equal(a.figures[0].reason, 'no citation');
+  const b = validateText('Liquidity is $3.09M [R9].', byIdOf(rs));
+  assert.match(b.figures[0].reason, /R9, which was never fetched/);
+  const c = validateText('The top holder owns 31% [R5].', byIdOf(rs));
+  assert.equal(c.figures[0].status, 'removed');
+});
+
+test('a citation does not cross a sentence boundary forward', () => {
+  const rs = receipts();
+  const { figures } = validateText('Volume was $11.2M. Liquidity is $3.09M [R1].', byIdOf(rs));
+  assert.equal(figures[0].status, 'removed');
+  assert.equal(figures[1].status, 'verified');
+});
+
+test('labels, windows, tickers and addresses are not treated as figures', () => {
+  const rs = receipts();
+  const { figures } = validateText(
+    'Over 24h and 7d, the top 10 and holders 11-20 matter; mint JUPyiwrYJFskUPiHa7hkeR8VUtAeFoSYbKedZNsDvCN uses Token-2022 like AI16Z.',
+    byIdOf(rs),
+  );
+  assert.equal(figures.length, 0, JSON.stringify(figures));
+});
+
+test('a tampered excerpt does not help: values are re-read from the raw response', () => {
+  const rs = receipts();
+  rs[0].excerpt[3].value = '9999999'; // pretend liquidity was $10M
+  const { figures } = validateText('Liquidity is $10M [R1].', byIdOf(rs));
+  assert.equal(figures[0].status, 'removed');
+});
