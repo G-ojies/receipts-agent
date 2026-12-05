@@ -105,3 +105,4 @@ footer { padding: 20px 0 40px; color: var(--muted); font-size: 12px; border-top:
 .steps li { padding: 8px 0; border-bottom: 1px dotted var(--line); display: grid; grid-template-columns: 26px 1fr; gap: 8px; }
 .pass { color: var(--ok); font-weight: 700; } .fail { color: var(--bad); font-weight: 700; }
 .note { font-size: 12px; color: var(--muted); }
+.log .u { display: block; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }

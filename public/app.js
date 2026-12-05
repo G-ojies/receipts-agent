@@ -19,8 +19,8 @@ function logEvent(e) {
     const r = e.receipt;
     const cls = r.status === 'ok' ? 'status-ok' : r.status === 'unavailable' ? 'status-na' : 'status-bad';
     const what = r.request?.url ? r.request.url.replace(/^https?:\/\//, '') : r.request?.op || '';
-    body = `<span class="rc" data-r="${esc(r.id)}" role="button" tabindex="0"><span class="tag">${esc(r.id)}</span>${esc(r.tool)} <span class="${cls}">${esc(r.status)}</span>${r.cached ? ' (cached)' : ''}<br><span style="color:var(--muted)">${esc(what.slice(0, 140))}</span></span>`;
-  } else if (e.type === 'validation') body = `validator: <b>${e.stats.verified}</b> of ${e.stats.figures} figures verified, <b>${e.stats.removed}</b> removed`;
+    body = `<span class="rc" data-r="${esc(r.id)}" role="button" tabindex="0"><span class="tag">${esc(r.id)}</span>${esc(r.tool)} <span class="${cls}">${esc(r.status)}</span>${r.cached ? ' (cached)' : ''}<span class="u">${esc(what)}</span></span>`;
+  }
   else if (e.type === 'anchor') body = `anchored on devnet: <a href="${explorer(e.anchor.signature)}" target="_blank" rel="noopener">${esc(e.anchor.signature.slice(0, 20))}...</a>`;
   else if (e.type === 'checks') body = `rule checks: ${e.checks.length} run, rule verdict <b>${esc(e.verdict)}</b>`;
   else return;
@@ -51,6 +51,7 @@ function renderMemo(memo, validation, agent) {
     <div class="stats">
       <span><b>${validation.verified}</b> figures verified</span>
       <span class="${validation.removed ? 'bad' : ''}"><b>${validation.removed}</b> removed</span>
+      <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko API</a>
       ${agent ? `<span>planner <b>${esc(agent.planner)}</b></span><span>writer <b>${esc(agent.writer)}</b></span><span>CoinGecko <b>${esc(agent.coingecko_plan)}</b></span>` : ''}
     </div>
     ${validation.removed_list?.length ? `<p class="note">Removed: ${validation.removed_list.map((r) => `"${esc(r.text)}" (${esc(r.reason)})`).join('; ')}</p>` : ''}
