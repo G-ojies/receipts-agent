@@ -91,7 +91,7 @@ ol.findings li.flagged::marker { color: var(--bad); }
 .drawer dd { margin: 0; font: 12px var(--mono); word-break: break-all; }
 .match { background: var(--ok-bg); border: 1px solid var(--ok); border-radius: 8px; padding: 10px 12px; margin-bottom: 14px; }
 .match .path { font: 12px var(--mono); color: var(--muted); }
-.match .val { font: 700 16px var(--mono); color: var(--ok); }
+.match .val { font: 700 16px var(--mono); color: var(--ok); word-break: break-all; }
 table.ex { width: 100%; border-collapse: collapse; font-size: 12px; margin-bottom: 14px; }
 table.ex td { padding: 4px 6px; border-bottom: 1px dotted var(--line); vertical-align: top; }
 table.ex td:last-child { font-family: var(--mono); text-align: right; word-break: break-all; }
