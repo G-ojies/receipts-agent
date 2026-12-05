@@ -1,0 +1,12 @@
+{
+  "name": "receipts-agent",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Token due-diligence agent whose every figure links to the API call behind it.",
+  "engines": { "node": "20.x" },
+  "scripts": {
+    "dev": "node scripts/dev-server.js",
+    "test": "node --test test/"
+  }
+}

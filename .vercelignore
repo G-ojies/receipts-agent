@@ -1,0 +1,12 @@
+PLAN.md
+NOTES.md
+SUBMISSION.md
+VIDEO.md
+DESIGN.md
+BRIEF.md
+.env
+.env.*
+.runs/
+test/
+docs/
+scripts/
