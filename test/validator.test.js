@@ -12,16 +12,16 @@ const A = 'data.attributes';
 function receipts() {
   const rec = new Recorder();
   rec.add({ tool: 'onchain_token', source: 't', request: {}, status: 'ok', response: fx('jup-token.json'), fields: [
-    [`${A}.price_usd`, 'price'], [`${A}.fdv_usd`, 'fdv'], [`${A}.market_cap_usd`, 'mcap'],
-    [`${A}.total_reserve_in_usd`, 'liquidity'], [`${A}.volume_usd.h24`, 'vol 24h'],
+    [`${A}.price_usd`, 'price USD'], [`${A}.fdv_usd`, 'fdv USD'], [`${A}.market_cap_usd`, 'mcap USD'],
+    [`${A}.total_reserve_in_usd`, 'liquidity USD'], [`${A}.volume_usd.h24`, 'vol 24h USD'],
   ] }); // R1
   rec.add({ tool: 'onchain_token_info', source: 't', request: {}, status: 'ok', response: fx('jup-info.json'), fields: [
     [`${A}.holders.count`, 'holders'], [`${A}.holders.distribution_percentage.top_10`, 'top 10 %'],
     [`${A}.gt_score`, 'gt score'], [`${A}.mint_authority`, 'mint authority'],
   ] }); // R2
   rec.add({ tool: 'top_pools', source: 't', request: {}, status: 'ok', response: fx('jup-pools.json'), fields: [
-    ['data[0].attributes.reserve_in_usd', 'pool 1 liquidity'], ['data[0].attributes.pool_created_at', 'pool 1 created'],
-    ['data[0].attributes.price_change_percentage.h24', 'pool 1 change 24h'],
+    ['data[0].attributes.reserve_in_usd', 'pool 1 liquidity USD'], ['data[0].attributes.pool_created_at', 'pool 1 created'],
+    ['data[0].attributes.price_change_percentage.h24', 'pool 1 change 24h %'],
   ] }); // R3
   rec.add({ tool: 'compute', source: 'derived', request: {}, status: 'ok', response: { ratio: 0.4838 }, fields: [['ratio', 'mcap to fdv']] }); // R4
   rec.add({ tool: 'top_holders', source: 'coingecko', request: {}, status: 'unavailable', response: null }); // R5
@@ -131,4 +131,14 @@ test('a figure quoted verbatim from response text is accepted, a near miss is no
   rec.add({ tool: 'coin_insights', source: 'c', request: {}, status: 'ok', response: [{ title: 'Bonk (BONK) Sees 7.32% Gain in Meme Sector' }], fields: [['[0].title', 'insight 1 title']] });
   assert.equal(validateText('An insight reports a 7.32% gain [R1].', byIdOf(rec.receipts)).figures[0].status, 'verified');
   assert.equal(validateText('An insight reports a 7.3% gain [R1].', byIdOf(rec.receipts)).figures[0].status, 'removed');
+});
+
+test('unit check: a percent field needs a %, a dollar figure needs a USD field', () => {
+  const rec = new Recorder();
+  rec.add({ tool: 'compute', source: 'derived', request: {}, status: 'ok', response: { m: 0.496, n: 825095 }, fields: [['m', 'liquidity as % of market cap'], ['n', 'holder count']] });
+  const by = byIdOf(rec.receipts);
+  assert.equal(validateText('Liquidity is 0.496 of market cap [R1].', by).figures[0].status, 'removed');
+  assert.equal(validateText('Liquidity is 0.5% of market cap [R1].', by).figures[0].status, 'verified');
+  assert.equal(validateText('It has $825,095 of holders [R1].', by).figures[0].status, 'removed');
+  assert.equal(validateText('It has 825,095 holders [R1].', by).figures[0].status, 'verified');
 });
