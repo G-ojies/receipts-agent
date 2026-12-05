@@ -142,3 +142,10 @@ test('unit check: a percent field needs a %, a dollar figure needs a USD field',
   assert.equal(validateText('It has $825,095 of holders [R1].', by).figures[0].status, 'removed');
   assert.equal(validateText('It has 825,095 holders [R1].', by).figures[0].status, 'verified');
 });
+
+test('unicode hyphens: 24-hour window with a non-breaking hyphen, en dash as minus', () => {
+  const rs = receipts();
+  const { figures } = validateText('The 24\u2011hour move was \u201317.16% [R3].', byIdOf(rs));
+  assert.equal(figures.length, 1);
+  assert.equal(figures[0].status, 'verified');
+});
