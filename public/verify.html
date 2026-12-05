@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Verify a memo: Receipts</title>
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 26'><path d='M0 0h20v23l-3.3 3-3.3-3-3.4 3-3.3-3-3.4 3L0 23z' fill='%231c1b19'/></svg>">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span><b>Receipts</b></a>
+    <nav><a href="/">Check</a><a href="/#feed">Watch feed</a><a href="/verify" class="on">Verify</a></nav>
+  </header>
+  <section class="hero">
+    <h1>Verify a memo.</h1>
+    <p>Paste a devnet transaction signature. Your browser reads the memo hash from Solana, loads the stored bundle, re-hashes it, and checks every raw API response against its recorded sha256. Nothing here trusts our server: you can also load a bundle file you downloaded.</p>
+  </section>
+  <form class="ask" id="vf" style="grid-template-columns:1fr auto">
+    <input type="text" id="sig" placeholder="Devnet transaction signature" spellcheck="false" autocomplete="off" aria-label="Devnet transaction signature" required>
+    <button type="submit" id="vgo">Verify</button>
+  </form>
+  <div class="opts"><label style="margin-left:0">Or check against a bundle file: <input type="file" id="file" accept="application/json"></label></div>
+  <section class="card" style="margin:20px 0 40px">
+    <h2>Checks</h2>
+    <ul class="steps" id="steps"><li class="empty" style="display:block">Waiting for a signature.</li></ul>
+  </section>
+  <footer><a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko API</a>. Hashes anchored with the Solana Memo program on devnet.</footer>
+</div>
+<script type="module" src="/verify.js"></script>
+</body>
+</html>

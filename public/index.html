@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Receipts: token due diligence that shows its work</title>
+<meta name="description" content="An agent that checks a Solana token with CoinGecko data and writes a short memo. Every number links to the API call behind it, and each memo is anchored on Solana devnet.">
+<link rel="stylesheet" href="/style.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 26'><path d='M0 0h20v23l-3.3 3-3.3-3-3.4 3-3.3-3-3.4 3L0 23z' fill='%231c1b19'/></svg>">
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="/"><span class="mark" aria-hidden="true"></span><b>Receipts</b></a>
+    <nav><a href="/" class="on">Check</a><a href="#feed">Watch feed</a><a href="/verify">Verify</a></nav>
+  </header>
+
+  <section class="hero">
+    <h1>Token due diligence that shows its work.</h1>
+    <p>Give it a Solana token or a wallet. The agent pulls CoinGecko data, writes a short memo, and links every number to the API call it came from. Numbers it cannot trace are removed before you see them. Each memo is hashed and anchored on Solana devnet.</p>
+  </section>
+
+  <form class="ask" id="ask">
+    <input type="text" id="q" name="q" placeholder="Ticker, token address, or wallet address" autocomplete="off" spellcheck="false" aria-label="Ticker, token address, or wallet address" required>
+    <select id="mode" aria-label="Mode">
+      <option value="auto">Auto detect</option>
+      <option value="token">Token check</option>
+      <option value="wallet">Check my holdings</option>
+    </select>
+    <button type="submit" id="go">Run check</button>
+  </form>
+  <div class="opts">
+    <span>Try:</span>
+    <button class="chip" data-q="JUP">JUP</button>
+    <button class="chip" data-q="BONK">BONK</button>
+    <span id="extraChips"></span>
+    <label title="Adds one invented figure to the draft so you can see the validator remove it"><input type="checkbox" id="inject"> Inject a made-up figure (validator test)</label>
+  </div>
+
+  <div class="grid">
+    <section class="card" id="memoCard" aria-live="polite">
+      <h2>Memo</h2>
+      <div id="memo" class="empty">Run a check to see a memo here. Green figures are verified: click one to see the exact request and response it came from.</div>
+    </section>
+    <section class="card">
+      <h2>Run log</h2>
+      <div id="log" class="log"><div class="empty">Tool calls appear here live.</div></div>
+    </section>
+  </div>
+
+  <section class="card" id="feed" style="margin-bottom:40px">
+    <h2>Watch feed (read from Solana devnet)</h2>
+    <p class="note">A daily job re-checks a short watchlist and posts a brief on devnet. Every memo anyone runs here is anchored too. This list is read straight from the chain.</p>
+    <ul class="feed" id="feedList"><li class="empty">Loading...</li></ul>
+  </section>
+
+  <footer>
+    <a href="https://www.coingecko.com/en/api" target="_blank" rel="noopener">Data by CoinGecko API</a>.
+    Wallet balances and mint authorities read from Solana mainnet RPC. Memo hashes anchored with the Solana Memo program on devnet.
+    Not financial advice: the memo describes data and risks, it does not tell you to buy or sell.
+  </footer>
+</div>
+
+<aside class="drawer" id="drawer" aria-label="Receipt" aria-hidden="true">
+  <header><h3 id="dTitle">Receipt</h3><button class="btn" id="dClose">Close</button></header>
+  <div class="body" id="dBody"></div>
+</aside>
+
+<script type="module" src="/app.js"></script>
+</body>
+</html>

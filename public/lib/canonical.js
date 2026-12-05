@@ -28,3 +28,6 @@ export function anchorPayload(bundle) {
     })),
   };
 }
+
+// The part of a watch brief that is hashed: each item's memo hash is covered.
+export const briefPayload = (b) => ({ v: 1, kind: 'brief', created_at: b.created_at, items: b.items.map((i) => ({ query: i.query, hash: i.hash, verdict: i.verdict })) });
