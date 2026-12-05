@@ -107,3 +107,28 @@ test('a tampered excerpt does not help: values are re-read from the raw response
   const { figures } = validateText('Liquidity is $10M [R1].', byIdOf(rs));
   assert.equal(figures[0].status, 'removed');
 });
+
+test('adjacent citation tags combine, and spelled-out windows are not figures', () => {
+  const rs = receipts();
+  const a = validateText('Liquidity of $3.09M is 48% of FDV [R1][R4].', byIdOf(rs));
+  assert.deepEqual(a.figures.map((f) => f.status), ['verified', 'verified']);
+  const b = validateText('Price moved -17.16% in the last 24 h and over the past 30 days [R3].', byIdOf(rs));
+  assert.equal(b.figures.length, 1);
+  assert.equal(b.figures[0].status, 'verified');
+});
+
+test('a percentage field is not silently rescaled by 100', () => {
+  const rec = new Recorder();
+  rec.add({ tool: 'compute', source: 'derived', request: {}, status: 'ok', response: { m: { r: 0.507 } }, fields: [['m.r', 'liquidity as % of market cap']] });
+  const bad = validateText('Liquidity is 50.7% of market cap [R1].', byIdOf(rec.receipts));
+  assert.equal(bad.figures[0].status, 'removed');
+  const good = validateText('Liquidity is 0.51% of market cap [R1].', byIdOf(rec.receipts));
+  assert.equal(good.figures[0].status, 'verified');
+});
+
+test('a figure quoted verbatim from response text is accepted, a near miss is not', () => {
+  const rec = new Recorder();
+  rec.add({ tool: 'coin_insights', source: 'c', request: {}, status: 'ok', response: [{ title: 'Bonk (BONK) Sees 7.32% Gain in Meme Sector' }], fields: [['[0].title', 'insight 1 title']] });
+  assert.equal(validateText('An insight reports a 7.32% gain [R1].', byIdOf(rec.receipts)).figures[0].status, 'verified');
+  assert.equal(validateText('An insight reports a 7.3% gain [R1].', byIdOf(rec.receipts)).figures[0].status, 'removed');
+});
