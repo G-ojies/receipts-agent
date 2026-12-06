@@ -54,9 +54,8 @@ test('an invented number is removed', () => {
   const rs = receipts();
   const out = validateMemo({ verdict: 'caution', headline: 'x', findings: ['Holders grew 312% this week [R2].'] }, rs);
   assert.equal(out.stats.removed, 1);
-  assert.equal(out.memo.findings[0].flagged, true);
-  assert.match(out.memo.findings[0].text, /unsupported figure removed/);
-  assert.doesNotMatch(out.memo.findings[0].text, /312/);
+  assert.equal(out.memo.findings.length, 0); // its only sentence is dropped
+  assert.equal(out.memo.dropped[0].text, 'Holders grew 312% this week [R2].');
   assert.match(out.stats.removed_list[0].reason, /not found in R2/);
 });
 
@@ -146,6 +145,39 @@ test('unit check: a percent field needs a %, a dollar figure needs a USD field',
 test('unicode hyphens: 24-hour window with a non-breaking hyphen, en dash as minus', () => {
   const rs = receipts();
   const { figures } = validateText('The 24\u2011hour move was \u201317.16% [R3].', byIdOf(rs));
+  assert.equal(figures.length, 1);
+  assert.equal(figures[0].status, 'verified');
+});
+
+test('a sentence with a removed figure is dropped whole, the rest of the finding stays', () => {
+  const rs = receipts();
+  const out = validateMemo({ verdict: 'caution', headline: 'JUP trades at $0.183 [R1].', findings: [
+    'Liquidity is $3.09M [R1], which is only 0.465 of market cap [R1]. There are 825,095 holders [R2].',
+    'Total DEX liquidity is $3.09M [R1].',
+  ] }, rs);
+  assert.equal(out.stats.removed, 1);
+  assert.equal(out.stats.dropped_sentences, 1);
+  assert.equal(out.memo.findings.length, 2);
+  assert.equal(out.memo.findings[0].text, 'There are 825,095 holders [R2].');
+  assert.equal(out.memo.findings[0].i, 0);
+  assert.equal(out.memo.findings[0].flagged, true);
+  assert.doesNotMatch(out.memo.findings[0].text, /removed|0\.465/);
+  assert.match(out.memo.dropped[0].text, /0\.465 of market cap/);
+  assert.equal(out.memo.dropped[0].removed[0].text, '0.465');
+  assert.equal(out.memo.findings[1].text, 'Total DEX liquidity is $3.09M [R1].');
+  assert.equal(out.memo.findings[1].flagged, false);
+});
+
+test('a headline with a removed figure comes back empty so the agent can replace it', () => {
+  const rs = receipts();
+  const out = validateMemo({ verdict: 'caution', headline: 'JUP is down 99% [R1].', findings: [] }, rs);
+  assert.equal(out.memo.headline.segments.length, 0);
+  assert.equal(out.memo.headline.flagged, true);
+});
+
+test('scale wording like "out of 100" is not a figure', () => {
+  const rs = receipts();
+  const { figures } = validateText('The GT score is 89.6 out of 100 [R2].', byIdOf(rs));
   assert.equal(figures.length, 1);
   assert.equal(figures[0].status, 'verified');
 });

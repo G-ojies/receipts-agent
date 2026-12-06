@@ -55,6 +55,7 @@ function renderMemo(memo, validation, agent) {
       ${agent ? `<span>planner <b>${esc(agent.planner)}</b></span><span>writer <b>${esc(agent.writer)}</b></span><span>CoinGecko <b>${esc(agent.coingecko_plan)}</b></span>` : ''}
     </div>
     ${validation.removed_list?.length ? `<p class="note">Removed: ${validation.removed_list.map((r) => `"${esc(r.text)}" (${esc(r.reason)})`).join('; ')}</p>` : ''}
+    ${memo.dropped?.length ? `<p class="note">Sentences dropped because a figure failed: ${memo.dropped.map((d) => `"${esc(d.text)}"`).join('; ')}</p>` : ''}
     <div id="checksBox"></div><div id="anchorBox"></div>`;
 }
 
