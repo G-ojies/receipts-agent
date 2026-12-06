@@ -61,3 +61,11 @@ test('derived values are pre-rounded, tagged, and pass the validator as written'
   }
   assert.equal(roundSig(1234567), '1,230,000');
 });
+
+test('derived values carry a meaning word with the right direction', async () => {
+  const { derivedMeaning } = await import('../lib/checks.js');
+  assert.equal(derivedMeaning('volume_to_liquidity', 0.561), 'normal turnover');
+  assert.match(derivedMeaning('volume_to_liquidity', 12), /heavy/);
+  assert.equal(derivedMeaning('liquidity_to_mcap_pct', 0.465), 'low relative to market cap');
+  assert.match(derivedMeaning('top_pool_age_days', 992), /maturity/);
+});
